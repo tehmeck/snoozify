@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tab Snoozer — Memory Stats &amp; Settings</title>
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <img src="icons/icon48.png" alt="" class="brand-logo" width="32" height="32">
+        <div>
+          <h1 class="brand-title">Tab Snoozer</h1>
+          <p class="brand-sub">Native Chrome tab sleeping &amp; memory monitor</p>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" role="tablist">
+        <button type="button" class="nav-tab active" data-view="dashboard" role="tab" aria-selected="true">
+          Memory &amp; Tabs
+        </button>
+        <button type="button" class="nav-tab" data-view="settings" role="tab" aria-selected="false">
+          Settings &amp; Auto-Sleep
+        </button>
+      </nav>
+
+      <div class="topbar-actions">
+        <label class="status-pill" title="Toggle Auto-Sleep">
+          <input type="checkbox" id="quickAutoSleepToggle">
+          <span class="status-dot"></span>
+          <span id="quickAutoSleepLabel">Auto-Sleep On</span>
+        </label>
+        <button type="button" class="btn secondary" id="refreshBtn">Refresh Memory</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- DASHBOARD VIEW -->
+    <section id="view-dashboard" class="view active">
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <span class="kpi-label">Active Tabs Memory (Est.)</span>
+          <strong class="kpi-value" id="kpiActiveMem">0 MB</strong>
+          <span class="kpi-sub" id="kpiJsHeap">JS Heap: 0 MB</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Memory Freed by Snoozing</span>
+          <strong class="kpi-value emerald" id="kpiFreedMem">0 MB</strong>
+          <span class="kpi-sub" id="kpiFreedSub">0 snoozed tabs · 0 lifetime</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Open Tabs</span>
+          <strong class="kpi-value" id="kpiTabCounts">0 / 0</strong>
+          <span class="kpi-sub" id="kpiTabSub">0 awake · 0 snoozed</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">System RAM</span>
+          <strong class="kpi-value" id="kpiSysRam">—</strong>
+          <div class="kpi-bar-track">
+            <div class="kpi-bar-fill" id="kpiSysRamBar"></div>
+          </div>
+          <span class="kpi-sub" id="kpiSysRamSub">Checking system memory…</span>
+        </div>
+      </div>
+
+      <!-- PIE CHART CARD -->
+      <section class="card chart-card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Memory Distribution</h2>
+            <p class="card-sub">Hover slices for details or click a slice to jump to/filter that tab or domain.</p>
+          </div>
+          <div class="chart-controls">
+            <div class="segmented" role="group" aria-label="Pie chart mode">
+              <button type="button" class="seg-btn active" data-mode="tabs">By Tab</button>
+              <button type="button" class="seg-btn" data-mode="domains">By Domain</button>
+              <button type="button" class="seg-btn" data-mode="system">System RAM</button>
+            </div>
+            <label class="checkbox-inline" id="includeFreedWrap">
+              <input type="checkbox" id="includeFreedToggle" checked>
+              <span>Include Freed</span>
+            </label>
+          </div>
+        </div>
+        <div class="chart-layout">
+          <div class="chart-canvas-wrap">
+            <canvas id="memoryPieCanvas" width="280" height="280"></canvas>
+            <div class="chart-tooltip" id="pieTooltip"></div>
+          </div>
+          <div class="chart-legend" id="pieLegend"></div>
+        </div>
+        <p class="chart-note">
+          Awake tabs combine live V8 JS heap (<code>performance.memory</code>) with DOM, iframe, and media estimates. Snoozed tabs use Chrome's native <code>chrome.tabs.discard()</code> flag behavior so they consume 0 MB until you switch back.
+        </p>
+      </section>
+
+      <!-- TAB MANAGER CARD -->
+      <section class="card">
+        <div class="card-header wrap-header">
+          <div>
+            <h2 class="card-title">Open Tabs</h2>
+            <p class="card-sub" id="tabsShownLabel">Showing 0 tabs</p>
+          </div>
+          <div class="bulk-actions">
+            <button type="button" class="btn secondary" id="snoozeOthersBtn">Snooze All Other Tabs</button>
+            <button type="button" class="btn secondary" id="snoozeInactiveBtn">Snooze Inactive</button>
+            <button type="button" class="btn secondary" id="wakeAllBtn">Wake All Snoozed</button>
+          </div>
+        </div>
+
+        <div class="toolbar">
+          <input type="search" id="searchInput" class="input search-input" placeholder="Search title or domain…">
+
+          <div class="segmented" role="group" aria-label="Filter tabs">
+            <button type="button" class="seg-btn active" data-filter="all">All</button>
+            <button type="button" class="seg-btn" data-filter="awake">Awake</button>
+            <button type="button" class="seg-btn" data-filter="snoozed">Snoozed</button>
+          </div>
+
+          <select id="windowFilter" class="select hidden" aria-label="Filter by window">
+            <option value="all">All Windows</option>
+          </select>
+
+          <select id="sortSelect" class="select" aria-label="Sort tabs">
+            <option value="browser-order">Sort: Browser Order (Left → Right)</option>
+            <option value="memory-desc">Sort: Memory Consumed (High → Low)</option>
+            <option value="memory-asc">Sort: Memory Consumed (Low → High)</option>
+            <option value="accessed-desc">Sort: Last Accessed (Most Recent)</option>
+            <option value="accessed-asc">Sort: Last Accessed (Least Recent)</option>
+            <option value="created-desc">Sort: Date Created (Newest)</option>
+            <option value="created-asc">Sort: Date Created (Oldest)</option>
+          </select>
+        </div>
+
+        <div class="table-wrap">
+          <table class="tabs-table">
+            <thead>
+              <tr>
+                <th class="col-pos">#</th>
+                <th>Tab</th>
+                <th class="col-time">Last Accessed</th>
+                <th class="col-time">Created</th>
+                <th class="col-mem">Memory</th>
+                <th class="col-actions">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="tabsTableBody"></tbody>
+          </table>
+          <div class="empty-state hidden" id="tabsEmptyState">No tabs match your current filter.</div>
+        </div>
+      </section>
+    </section>
+
+    <!-- SETTINGS VIEW -->
+    <section id="view-settings" class="view">
+      <div class="settings-grid">
+        <!-- Auto-Sleep Rules -->
+        <section class="card">
+          <h2 class="card-title">Auto-Sleep Rules</h2>
+          <p class="card-sub">Automatically snooze inactive tabs to keep Chrome fast and low on RAM.</p>
+
+          <div class="setting-row">
+            <div>
+              <div class="setting-name">Enable Auto-Sleep</div>
+              <div class="setting-desc">Periodically check inactive tabs and discard them using native Chrome sleeping.</div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="setAutoSleepEnabled">
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="setting-block">
+            <div class="setting-name">Snooze tabs after inactivity</div>
+            <div class="preset-row" id="timeoutPresets">
+              <button type="button" class="preset-btn" data-minutes="5">5m</button>
+              <button type="button" class="preset-btn" data-minutes="15">15m</button>
+              <button type="button" class="preset-btn" data-minutes="30">30m</button>
+              <button type="button" class="preset-btn" data-minutes="60">1h</button>
+              <button type="button" class="preset-btn" data-minutes="120">2h</button>
+              <button type="button" class="preset-btn" data-minutes="240">4h</button>
+            </div>
+            <div class="inline-field">
+              <label for="setAutoSleepMinutes">Custom minutes:</label>
+              <input type="number" id="setAutoSleepMinutes" class="input num-input" min="1" max="10080" step="1">
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <div>
+              <div class="setting-name">Minimum awake tabs to keep</div>
+              <div class="setting-desc">Auto-sleep pauses once this many tabs remain awake.</div>
+            </div>
+            <input type="number" id="setMinAwakeTabs" class="input num-input" min="0" max="50" step="1">
+          </div>
+
+          <div class="setting-row">
+            <div>
+              <div class="setting-name">Only auto-sleep when System RAM exceeds</div>
+              <div class="setting-desc">Set to "Always" to sleep tabs solely by inactivity time.</div>
+            </div>
+            <select id="setRamThreshold" class="select">
+              <option value="0">Always (0%)</option>
+              <option value="60">60% used</option>
+              <option value="70">70% used</option>
+              <option value="80">80% used</option>
+              <option value="90">90% used</option>
+            </select>
+          </div>
+
+          <div class="divider"></div>
+          <h3 class="subsection-title">Protection Rules</h3>
+
+          <div class="setting-row compact">
+            <span class="setting-name">Never auto-sleep pinned tabs</span>
+            <label class="switch"><input type="checkbox" id="setProtectPinned"><span class="slider"></span></label>
+          </div>
+          <div class="setting-row compact">
+            <span class="setting-name">Never auto-sleep tabs playing audio</span>
+            <label class="switch"><input type="checkbox" id="setProtectAudible"><span class="slider"></span></label>
+          </div>
+          <div class="setting-row compact">
+            <span class="setting-name">Never auto-sleep tabs with unsaved form text</span>
+            <label class="switch"><input type="checkbox" id="setProtectUnsaved"><span class="slider"></span></label>
+          </div>
+          <div class="setting-row compact">
+            <span class="setting-name">Protect active tab in every window</span>
+            <label class="switch"><input type="checkbox" id="setProtectActiveAll"><span class="slider"></span></label>
+          </div>
+          <div class="setting-row compact">
+            <span class="setting-name">Never auto-sleep tabs inside tab groups</span>
+            <label class="switch"><input type="checkbox" id="setProtectGrouped"><span class="slider"></span></label>
+          </div>
+          <div class="setting-row compact">
+            <div>
+              <div class="setting-name">Respect protections on manual "Snooze All Others"</div>
+              <div class="setting-desc">When off, manual bulk snooze puts all other tabs to sleep.</div>
+            </div>
+            <label class="switch"><input type="checkbox" id="setManualRespect"><span class="slider"></span></label>
+          </div>
+        </section>
+
+        <!-- Right column -->
+        <div class="settings-col">
+          <!-- Whitelist -->
+          <section class="card">
+            <h2 class="card-title">Never Auto-Sleep Domains</h2>
+            <p class="card-sub">Websites listed here will be skipped by auto-sleep (e.g., <code>mail.google.com</code>).</p>
+
+            <form id="whitelistForm" class="whitelist-form">
+              <input type="text" id="whitelistInput" class="input" placeholder="example.com">
+              <button type="submit" class="btn primary">Add</button>
+            </form>
+
+            <div class="chip-list" id="whitelistChips"></div>
+
+            <div class="setting-row compact" style="margin-top: 14px;">
+              <div>
+                <div class="setting-name">Sync whitelist with Chrome's native <code>autoDiscardable</code> flag</div>
+                <div class="setting-desc">Prevents Chrome itself from discarding whitelisted tabs under low RAM.</div>
+              </div>
+              <label class="switch"><input type="checkbox" id="setSyncAutoDiscardable"><span class="slider"></span></label>
+            </div>
+          </section>
+
+          <!-- Icon & Behavior -->
+          <section class="card">
+            <h2 class="card-title">Extension Icon &amp; Behavior</h2>
+
+            <div class="setting-row">
+              <div>
+                <div class="setting-name">Left-click extension icon action</div>
+                <div class="setting-desc">Right-click always opens the context menu.</div>
+              </div>
+              <select id="setLeftClickAction" class="select">
+                <option value="snooze-current">Snooze current tab</option>
+                <option value="snooze-others">Snooze all other tabs</option>
+                <option value="popup">Open Quick Tab Menu popup</option>
+              </select>
+            </div>
+
+            <div class="setting-row">
+              <div>
+                <div class="setting-name">After snoozing the active tab, switch to</div>
+                <div class="setting-desc">Chrome cannot discard the currently focused tab directly.</div>
+              </div>
+              <select id="setActiveSwitch" class="select">
+                <option value="nearest">Nearest awake tab</option>
+                <option value="mru">Most recently used tab</option>
+                <option value="newtab">New Tab page</option>
+              </select>
+            </div>
+
+            <div class="setting-row compact">
+              <span class="setting-name">Show snoozed tab count badge on icon</span>
+              <label class="switch"><input type="checkbox" id="setShowBadge"><span class="slider"></span></label>
+            </div>
+
+            <div class="setting-row">
+              <span class="setting-name">Theme</span>
+              <select id="setTheme" class="select">
+                <option value="system">System default</option>
+                <option value="dark">Dark</option>
+                <option value="light">Light</option>
+              </select>
+            </div>
+          </section>
+
+          <!-- Shortcuts & Data -->
+          <section class="card">
+            <h2 class="card-title">Keyboard Shortcuts &amp; Data</h2>
+            <div class="shortcut-list">
+              <div class="shortcut-item"><span>Snooze current tab</span><kbd>Alt+Shift+S</kbd></div>
+              <div class="shortcut-item"><span>Snooze all other tabs</span><kbd>Alt+Shift+O</kbd></div>
+              <div class="shortcut-item"><span>Wake all snoozed tabs</span><kbd>Alt+Shift+W</kbd></div>
+            </div>
+            <div class="data-actions">
+              <button type="button" class="btn secondary" id="exportSettingsBtn">Export Settings</button>
+              <button type="button" class="btn secondary" id="importSettingsBtn">Import Settings</button>
+              <input type="file" id="importFileInput" accept="application/json" class="hidden">
+              <button type="button" class="btn danger" id="resetStatsBtn">Reset Stats</button>
+            </div>
+          </section>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="options.js"></script>
+</body>
+</html>
