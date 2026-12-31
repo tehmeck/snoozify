@@ -36,15 +36,23 @@ If your browser stops wheezing and you have enough CPU left over to get up and d
 
 ---
 
-## How to Load It Into Chrome (2 Minutes Tops)
+## Not on the Chrome Web Store (And That's Totally Fine!)
+
+Real talk for a second: **Snoozify is not published on the Chrome Web Store, and honestly it may never be.** Between store fees, review hoops, and just wanting to ship something cool straight to the people without red tape, I decided to open the gates right here on GitHub instead.
+
+So if you're thinking *"wait, is loading an unofficial extension weird?"*—nope! Every single line of code is sitting right here in plain sight for you to read (no sneaky trackers, no mystery minified bundles, no phone-home servers). You can load it yourself via Chrome's built-in **unofficial Developer mode flow** in under two minutes, and if you ever want to remove it, one click and it's gone cleanly with **all your tabs still intact**.
+
+### How to Load It Into Chrome (The Unofficial Flow — 2 Minutes Tops)
 
 No build step, no `npm install` downloading half the internet, no nonsense. Just pure ready-to-roll files:
 
-1. Clone or download this repo onto your machine.
-2. Open Google Chrome and type `chrome://extensions` into the address bar.
-3. Flip the **Developer mode** switch ON in the top-right corner. *(You may feel a sudden urge to wear sunglasses indoors like a hacker. Do not worry, this is completely normal.)*
-4. Click **Load unpacked** in the top-left and pick this `snoozify` folder.
-5. Pin **Tab Snoozer** (the little indigo crescent moon icon) to your Chrome toolbar so it's always one click away.
+1. **Grab the code:** Click the green **Code** button at the top of this page → **Download ZIP**, then unzip it somewhere cozy (like a `Chrome Extensions` folder). *(Or run `git clone https://github.com/tehmeck/snoozify.git` if you like terminals.)*
+2. **Open Chrome Extensions:** Type `chrome://extensions` into your address bar and hit Enter.
+3. **Flip Developer mode ON:** It's the toggle in the top-right corner. *(You may feel a sudden urge to wear sunglasses indoors like a movie hacker. Do not worry, this is completely normal.)*
+4. **Load it up:** Click **Load unpacked** in the top-left corner and select the unzipped `snoozify` folder (the one that has `manifest.json` sitting right inside it).
+5. **Pin it & bounce:** Click the puzzle-piece icon in Chrome's toolbar, pin **Tab Snoozer** (the little indigo crescent moon), and give it a click!
+
+> **Heads-up:** Chrome keeps **Developer mode** extensions right alongside normal ones—just keep the folder where you put it (don't delete it right after loading, or Chrome will wonder where its snacks went). Occasionally Chrome shows a tiny *"Disable developer mode extensions"* popup on restart; that's standard Chrome housekeeping for anything loaded outside the Web Store—just hit cancel/dismiss and keep cruising.
 
 ---
 
@@ -95,4 +103,4 @@ Here's what Snoozify does instead:
 
 Made with my best heart so your machine runs lighter and your day goes smoother. Free forever, take the code, remix it, do whatever makes you happy.
 
-If anything acts weird or a button misbehaves, shoot me a message or open an issue! I love you no joke, let's be friends—now go put on a absolute banger and dance a little.
+If anything acts weird or a button misbehaves, shoot me a message or open an issue! I love you no joke, let's be friends—now go put on an absolute banger and dance a little.
